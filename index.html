@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Premium Weather Dashboard — Real-time weather forecasts, AQI, UV Index, and hourly charts powered by OpenWeatherMap." />
+  <meta name="keywords" content="weather dashboard, weather forecast, temperature, humidity, wind speed, AQI, UV index" />
+  <meta name="author" content="Weather Dashboard" />
+  <meta property="og:title" content="WeatherDash — Premium Weather Dashboard" />
+  <meta property="og:description" content="Real-time weather, 5-day forecast, AQI, UV Index and beautiful animated backgrounds." />
+  <title>WeatherDash — Premium Weather Dashboard</title>
+
+  <!-- Remix Icons (CDN) -->
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet" />
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-cloudy">
+
+  <!-- ── Particle effects container ── -->
+  <div class="particles-container" id="particles-container" aria-hidden="true"></div>
+
+  <!-- ══════════════════════════════════
+       APP WRAPPER
+  ══════════════════════════════════ -->
+  <div class="app-wrapper">
+
+    <!-- ── Navigation Bar ── -->
+    <nav class="navbar" role="banner">
+      <!-- Logo -->
+      <a class="logo" href="#" aria-label="WeatherDash Home">
+        <div class="logo-icon" aria-hidden="true">🌤️</div>
+        <span class="logo-text">WeatherDash</span>
+      </a>
+
+      <!-- Search Bar -->
+      <div class="search-wrapper" role="search">
+        <div class="search-bar">
+          <i class="ri-search-line" style="color: var(--text-muted); flex-shrink:0;"></i>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Search city, e.g. Tokyo, London..."
+            autocomplete="off"
+            aria-label="Search for a city"
+            aria-autocomplete="list"
+            aria-controls="history-dropdown"
+          />
+          <button
+            class="search-bar-btn"
+            id="location-btn"
+            aria-label="Use my location"
+            title="Detect my location"
+          >
+            <i class="ri-map-pin-2-line"></i>
+          </button>
+          <button
+            id="search-btn"
+            class="search-bar-btn"
+            aria-label="Search weather"
+          >
+            <i class="ri-search-line"></i>
+            <span style="margin-left:4px;">Search</span>
+          </button>
+        </div>
+
+        <!-- Search History Dropdown -->
+        <div id="history-dropdown" class="hidden" role="listbox" aria-label="Search history">
+          <!-- Rendered dynamically by ui.js -->
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <button id="unit-toggle" class="icon-btn" aria-label="Switch temperature unit" title="Switch °C/°F">
+          °F
+        </button>
+        <button id="theme-toggle" class="icon-btn" aria-label="Toggle dark/light mode" title="Toggle theme">
+          <i class="ri-sun-line"></i>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ── Loading Spinner ── -->
+    <div id="loader" role="status" aria-live="polite" aria-label="Loading weather data">
+      <div class="loader-orb" aria-hidden="true"></div>
+      <p class="loader-text">Fetching weather data…</p>
+    </div>
+
+    <!-- ── Error Box ── -->
+    <div id="error-box" class="glass-card hidden" role="alert" aria-live="assertive">
+      <div class="error-icon" aria-hidden="true">⚠️</div>
+      <p id="error-msg">Something went wrong.</p>
+      <button id="dismiss-error">Dismiss</button>
+    </div>
+
+    <!-- ══════════════════════════════════
+         DASHBOARD (shown after data loads)
+    ══════════════════════════════════ -->
+    <main id="dashboard" class="hidden" role="main">
+
+      <!-- ── Hero Row: Main Weather + Sun Info ── -->
+      <section class="hero-row" aria-label="Current weather overview">
+
+        <!-- Main Weather Card -->
+        <div class="glass-card weather-main-card" aria-labelledby="city-name">
+          <!-- City & Datetime -->
+          <div class="city-header">
+            <div class="city-info">
+              <h1 id="city-name">--</h1>
+              <div class="country-tag">
+                <i class="ri-map-pin-line"></i>
+                <span id="country-name">--</span>
+              </div>
+            </div>
+            <div class="datetime" aria-live="polite">
+              <div id="current-date">--</div>
+              <div id="current-time">--:--</div>
+            </div>
+          </div>
+
+          <!-- Temperature + Icon -->
+          <div class="temp-section">
+            <img id="weather-icon" src="" alt="Weather condition icon" />
+            <div class="temp-info">
+              <div id="temperature" aria-label="Current temperature">--</div>
+              <div id="feels-like">Feels like --</div>
+              <div id="weather-desc">--</div>
+            </div>
+          </div>
+
+          <!-- Quick Stats Chips -->
+          <div class="weather-chips" role="list" aria-label="Weather statistics">
+            <div class="chip" role="listitem">
+              <i class="ri-drop-line" aria-hidden="true"></i>
+              <span>Humidity: </span><strong id="humidity">--%</strong>
+            </div>
+            <div class="chip" role="listitem">
+              <i class="ri-windy-line" aria-hidden="true"></i>
+              <span>Wind: </span><strong id="wind-speed">-- m/s</strong>
+            </div>
+            <div class="chip" role="listitem">
+              <i class="ri-eye-line" aria-hidden="true"></i>
+              <span>Visibility: </span><strong id="visibility">-- km</strong>
+            </div>
+            <div class="chip" role="listitem">
+              <i class="ri-dashboard-2-line" aria-hidden="true"></i>
+              <span>Pressure: </span><strong id="pressure">-- hPa</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sunrise / Sunset Card -->
+        <div class="glass-card sun-card" aria-labelledby="sun-section-title">
+          <div class="section-title" id="sun-section-title">
+            <i class="ri-sun-foggy-line" aria-hidden="true"></i> Sun & Sky
+          </div>
+
+          <!-- Sun Arc SVG -->
+          <div class="sun-arc" aria-hidden="true">
+            <svg viewBox="0 0 160 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path
+                d="M10 80 Q80 -20 150 80"
+                stroke="url(#sunGrad)"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                fill="none"
+                stroke-dasharray="6 4"
+              />
+              <circle cx="80" cy="30" r="12" fill="url(#sunGlow)" opacity="0.9" />
+              <circle cx="80" cy="30" r="18" fill="url(#sunGlow)" opacity="0.2" />
+              <circle cx="10" cy="80" r="5" fill="#f6ad55" opacity="0.8" />
+              <circle cx="150" cy="80" r="5" fill="#fc8181" opacity="0.8" />
+              <defs>
+                <linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#f6ad55" />
+                  <stop offset="100%" stop-color="#fc8181" />
+                </linearGradient>
+                <radialGradient id="sunGlow">
+                  <stop offset="0%" stop-color="#fbd38d" />
+                  <stop offset="100%" stop-color="#f6ad55" stop-opacity="0.6" />
+                </radialGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Sunrise -->
+          <div class="sun-item">
+            <div class="sun-icon-wrap sunrise" aria-hidden="true">
+              <i class="ri-sun-rise-line"></i>
+            </div>
+            <div>
+              <div class="sun-label">Sunrise</div>
+              <div class="sun-time" id="sunrise">--:--</div>
+            </div>
+          </div>
+
+          <!-- Sunset -->
+          <div class="sun-item">
+            <div class="sun-icon-wrap sunset" aria-hidden="true">
+              <i class="ri-sun-set-line"></i>
+            </div>
+            <div>
+              <div class="sun-label">Sunset</div>
+              <div class="sun-time" id="sunset">--:--</div>
+            </div>
+          </div>
+        </div>
+
+      </section><!-- /.hero-row -->
+
+      <!-- ── Stats Row: 4 Metric Cards ── -->
+      <section class="stats-row" aria-label="Detailed weather statistics">
+
+        <!-- Humidity -->
+        <div class="glass-card stat-card">
+          <div class="stat-icon blue" aria-hidden="true"><i class="ri-drop-fill"></i></div>
+          <div class="stat-label">Humidity</div>
+          <div class="stat-value" id="humidity-stat">--%</div>
+          <div class="stat-sub">Relative Humidity</div>
+        </div>
+
+        <!-- Wind Speed -->
+        <div class="glass-card stat-card">
+          <div class="stat-icon teal" aria-hidden="true"><i class="ri-windy-fill"></i></div>
+          <div class="stat-label">Wind Speed</div>
+          <div class="stat-value" id="wind-stat">--</div>
+          <div class="stat-sub">m/s</div>
+        </div>
+
+        <!-- Visibility -->
+        <div class="glass-card stat-card">
+          <div class="stat-icon purple" aria-hidden="true"><i class="ri-eye-fill"></i></div>
+          <div class="stat-label">Visibility</div>
+          <div class="stat-value" id="visibility-stat">--</div>
+          <div class="stat-sub">km</div>
+        </div>
+
+        <!-- Pressure -->
+        <div class="glass-card stat-card">
+          <div class="stat-icon orange" aria-hidden="true"><i class="ri-dashboard-fill"></i></div>
+          <div class="stat-label">Pressure</div>
+          <div class="stat-value" id="pressure-stat">--</div>
+          <div class="stat-sub">hPa</div>
+        </div>
+
+      </section><!-- /.stats-row -->
+
+      <!-- ── AQI + UV Row ── -->
+      <section class="stats-row" aria-label="Air quality and UV index">
+
+        <!-- AQI Card (spans 3 columns) -->
+        <div class="glass-card aqi-card stat-card" style="grid-column: 1 / 4;" aria-labelledby="aqi-section-title">
+          <div class="section-title" id="aqi-section-title">
+            <i class="ri-leaf-line" aria-hidden="true"></i> Air Quality Index
+            <span id="aqi-label" class="aqi-badge">--</span>
+          </div>
+
+          <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
+            <div>
+              <div class="stat-label">AQI Level</div>
+              <div class="stat-value" id="aqi-value">--</div>
+            </div>
+
+            <div class="aqi-components" style="flex: 1;">
+              <div class="aqi-comp-item">
+                <span>PM2.5</span>
+                <span id="pm25">-- μg/m³</span>
+              </div>
+              <div class="aqi-comp-item">
+                <span>PM10</span>
+                <span id="pm10">-- μg/m³</span>
+              </div>
+              <div class="aqi-comp-item">
+                <span>O₃</span>
+                <span id="o3">-- μg/m³</span>
+              </div>
+              <div class="aqi-comp-item">
+                <span>NO₂</span>
+                <span id="no2">-- μg/m³</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UV Index Card -->
+        <div class="glass-card stat-card" id="uv-card" aria-labelledby="uv-label">
+          <div class="stat-icon green" aria-hidden="true"><i class="ri-sun-fill"></i></div>
+          <div class="stat-label" id="uv-label">UV Index</div>
+          <div class="stat-value" id="uv-index">--</div>
+          <div class="stat-sub" id="uv-sub">Loading...</div>
+        </div>
+
+      </section>
+
+      <!-- ── 5-Day Forecast ── -->
+      <section class="full-row" aria-labelledby="forecast-title">
+        <div class="glass-card" style="padding: var(--space-xl);">
+          <div class="section-title" id="forecast-title">
+            <i class="ri-calendar-line" aria-hidden="true"></i> 5-Day Forecast
+          </div>
+          <div id="forecast-container" role="list" aria-label="5-day weather forecast">
+            <!-- Cards rendered by ui.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Hourly Forecast ── -->
+      <section class="full-row" aria-labelledby="hourly-title">
+        <div class="glass-card" style="padding: var(--space-xl);">
+          <div class="section-title" id="hourly-title">
+            <i class="ri-time-line" aria-hidden="true"></i> Hourly Forecast (24h)
+          </div>
+          <div class="hourly-scroll">
+            <div id="hourly-container" role="list" aria-label="Hourly weather forecast">
+              <!-- Cards rendered by ui.js -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Charts Row ── -->
+      <section class="charts-row" aria-label="Weather trend charts">
+
+        <!-- Temperature Chart -->
+        <div class="glass-card chart-card" aria-labelledby="temp-chart-title">
+          <div class="section-title" id="temp-chart-title">
+            <i class="ri-line-chart-line" aria-hidden="true"></i> Temperature Trend
+          </div>
+          <div class="chart-container">
+            <canvas id="temp-chart" aria-label="Temperature trend chart" role="img"></canvas>
+          </div>
+        </div>
+
+        <!-- Humidity Chart -->
+        <div class="glass-card chart-card" aria-labelledby="humid-chart-title">
+          <div class="section-title" id="humid-chart-title">
+            <i class="ri-bar-chart-line" aria-hidden="true"></i> Humidity Trend
+          </div>
+          <div class="chart-container">
+            <canvas id="humid-chart" aria-label="Humidity trend chart" role="img"></canvas>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ── Footer ── -->
+      <footer style="text-align:center; padding: var(--space-xl) 0 var(--space-md); color: var(--text-muted); font-size: 0.82rem;">
+        <p>Powered by <a href="https://openweathermap.org" target="_blank" rel="noopener" style="color: var(--accent-blue); text-decoration: none;">OpenWeatherMap API</a> &nbsp;·&nbsp; Built with ❤️ using Vanilla JS</p>
+      </footer>
+
+    </main><!-- /#dashboard -->
+  </div><!-- /.app-wrapper -->
+
+  <!-- Chart.js (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- App Scripts (ES Modules) -->
+  <script type="module" src="js/app.js"></script>
+
+  <!-- Particle / extra UI effects -->
+  <script>
+    /**
+     * Dynamically create particle elements for rain/snow animations.
+     * Called once on load; CSS animations handle the movement.
+     */
+    (function createParticles() {
+      const container = document.getElementById('particles-container');
+      const count = 60;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = `${Math.random() * 100}%`;
+        p.style.animationDelay = `${Math.random() * 3}s`;
+        p.style.animationDuration = `${0.6 + Math.random() * 1.5}s`;
+        container.appendChild(p);
+      }
+    })();
+
+    /**
+     * Sync duplicate stat values from the chips to the stat cards.
+     * This runs after a short delay to let the DOM update first.
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      const syncStats = () => {
+        const syncPairs = [
+          ['humidity', 'humidity-stat'],
+          ['wind-speed', 'wind-stat'],
+          ['visibility', 'visibility-stat'],
+          ['pressure', 'pressure-stat'],
+        ];
+        const observer = new MutationObserver(() => {
+          syncPairs.forEach(([src, dst]) => {
+            const srcEl = document.getElementById(src);
+            const dstEl = document.getElementById(dst);
+            if (srcEl && dstEl && srcEl.textContent !== '--') {
+              // Extract numeric value, strip units for stat card
+              dstEl.textContent = srcEl.textContent;
+            }
+          });
+        });
+
+        syncPairs.forEach(([src]) => {
+          const el = document.getElementById(src);
+          if (el) observer.observe(el, { childList: true, characterData: true, subtree: true });
+        });
+      };
+      syncStats();
+    });
+  </script>
+
+</body>
+</html>
